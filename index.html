@@ -1,0 +1,127 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Website Doctor</title>
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🩺</text></svg>">
+<style>
+  :root {
+    color-scheme: light dark;
+    --bg: light-dark(#f3f7f5, #111816);
+    --card: light-dark(#fff, #1b2522);
+    --text: light-dark(#17231f, #e6efeb);
+    --quiet: light-dark(#53645e, #9db0a9);
+    --line: light-dark(#d3dfda, #30403a);
+    --accent: light-dark(#0b6b50, #63d2ac);
+    --on-accent: light-dark(#fff, #0c1f18);
+    --bad: light-dark(#a92b20, #ff9d92);
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0 auto; max-width: 44rem; height: 100dvh; padding: 0 1rem;
+    display: flex; flex-direction: column;
+    background: var(--bg); color: var(--text); font: 1rem/1.55 system-ui, sans-serif;
+  }
+  header { padding: 1.25rem 0 .75rem; border-bottom: 1px solid var(--line); }
+  h1 { margin: 0; font-size: 1.25rem; }
+  header p { margin: 0; color: var(--quiet); }
+  #chat { flex: 1; overflow-y: auto; padding: 1.25rem 0; display: flex; flex-direction: column; gap: .75rem; }
+  #chat > * { margin: 0; max-width: 88%; overflow-wrap: anywhere; }
+  .you, .doctor { padding: .6rem .9rem; border-radius: 1rem; white-space: pre-wrap; }
+  .you { align-self: flex-end; background: var(--accent); color: var(--on-accent); }
+  .doctor { align-self: flex-start; background: var(--card); border: 1px solid var(--line); }
+  .error { color: var(--bad); }
+  .status, details { color: var(--quiet); font-size: .9rem; }
+  summary { cursor: pointer; }
+  pre { margin: .5rem 0 0; padding: .75rem; overflow-x: auto; background: var(--card); border: 1px solid var(--line); border-radius: .5rem; }
+  form { display: flex; gap: .5rem; padding: .75rem 0 1.25rem; }
+  input, button { font: inherit; padding: .7rem 1rem; border-radius: .75rem; border: 1px solid var(--line); }
+  input { flex: 1; min-width: 0; background: var(--card); color: inherit; }
+  button { background: var(--accent); color: var(--on-accent); border-color: transparent; font-weight: 600; cursor: pointer; }
+  button:disabled { opacity: .55; cursor: default; }
+  :focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+</style>
+</head>
+<body>
+<header>
+  <h1>🩺 Website Doctor</h1>
+  <p>Ask what's wrong with your site.</p>
+</header>
+<main id="chat" role="log" aria-label="Conversation"></main>
+<form>
+  <input name="question" aria-label="Your question" value="Why is my site broken?" maxlength="2000" autocomplete="off" required autofocus>
+  <button>Send</button>
+</form>
+<script>
+  const chat = document.querySelector("#chat");
+  const form = document.querySelector("form");
+  const button = form.querySelector("button");
+  const history = [];
+
+  function add(tag, className, text) {
+    const el = document.createElement(tag);
+    el.className = className;
+    el.textContent = text;
+    chat.append(el);
+    chat.scrollTop = chat.scrollHeight;
+    return el;
+  }
+
+  function show(step) {
+    if (step.type === "call") {
+      const details = add("details", "", "");
+      const summary = document.createElement("summary");
+      summary.textContent = `📞 Called ${step.name}`;
+      details.append(summary);
+    } else if (step.type === "result") {
+      const pre = document.createElement("pre");
+      pre.textContent = step.text;
+      chat.querySelector("details:last-of-type").append(pre);
+    } else if (step.type === "answer") {
+      add("p", "doctor", step.text);
+      history.push({ role: "assistant", content: step.text });
+    } else {
+      add("p", "doctor error", step.text);
+    }
+  }
+
+  form.addEventListener("submit", async (event) => {
+    event.preventDefault();
+    if (button.disabled) return;
+    const question = form.question.value.trim();
+    if (!question) return;
+    form.question.value = "";
+    button.disabled = true;
+    add("p", "you", question);
+    history.push({ role: "user", content: question });
+    const status = add("p", "status", "🧠 Thinking… the first answer can take a little while.");
+
+    try {
+      const response = await fetch("/ask", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(history.slice(-20)),
+      });
+      if (!response.ok) throw new Error();
+      const reader = response.body.pipeThrough(new TextDecoderStream()).getReader();
+      let waiting = "";
+      for (;;) {
+        const { value, done } = await reader.read();
+        if (done) break;
+        const lines = (waiting + value).split("\n");
+        waiting = lines.pop();
+        for (const line of lines) show(JSON.parse(line));
+        chat.append(status);
+        chat.scrollTop = chat.scrollHeight;
+      }
+    } catch {
+      show({ type: "error", text: "Something went wrong. Check that the app is still running, then try again." });
+    }
+    status.remove();
+    button.disabled = false;
+    form.question.focus();
+  });
+</script>
+</body>
+</html>
