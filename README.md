@@ -1,12 +1,12 @@
 # Website Doctor
 
-An AI assistant that finds out why a website is broken. You ask in plain English, and it reads the site's logs through MCP before it answers.
+An AI assistant that finds out why a website is broken. You ask in plain English, and it checks the site's logs and recent changes through MCP before it answers.
 
-**Early version:** it has one tool, `read_diary`, and the logs are made up.
+**Early version:** it has two tools, `read_diary` (the logs) and `recent_changes`, and the data is made up.
 
 ```
-index.html  ->  app.js + agent.js  ->  server.js     ->  site.log
-chat page       AI (Ollama) loop       MCP server        made-up logs
+index.html  ->  app.js + agent.js  ->  server.js     ->  site.log, changes.log
+chat page       AI (Ollama) loop       MCP server        made-up data
 ```
 
 ## Run it

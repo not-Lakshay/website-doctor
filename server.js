@@ -5,7 +5,7 @@ import { z } from "zod";
 
 const server = new McpServer({ name: "website-doctor", version: "0.1.0" });
 
-// One "contact" the AI can call: a name, a sentence saying what it does, and a function.
+// Each "contact" the AI can call has a name, a sentence saying what it does, and a function.
 server.registerTool(
   "read_diary",
   {
@@ -20,6 +20,18 @@ server.registerTool(
     const diary = await readFile(new URL("./site.log", import.meta.url), "utf8");
     const lines = diary.trim().split(/\r?\n/).filter((line) => !only_errors || line.includes(" ERROR "));
     return { content: [{ type: "text", text: lines.join("\n") || "Nothing found in the diary." }] };
+  }
+);
+
+server.registerTool(
+  "recent_changes",
+  {
+    description:
+      "List the recent changes the team made to the website, with times, oldest first. Use this to find out why a problem started: look for a change made just before the first error.",
+  },
+  async () => {
+    const changes = await readFile(new URL("./changes.log", import.meta.url), "utf8");
+    return { content: [{ type: "text", text: changes.trim() || "No recent changes." }] };
   }
 );
 
