@@ -85,7 +85,9 @@ export default async function ask(req, res) {
       if (step.type === "call") looked.add(step.name);
       // The first diagnosis also gets a verdict, which the page marks on the strip.
       if (step.type === "answer" && isFirst && (looked.has("read_diary") || looked.has("site_numbers"))) {
-        send({ type: "verdict", ...(await giveVerdict(chat, { think, tools })) });
+        // The answer is already on the page, so a missing verdict is no reason to show an error.
+        const verdict = await giveVerdict(chat, { think, tools }).catch((error) => console.error(error));
+        if (verdict) send({ type: "verdict", ...verdict });
       }
     }
   } catch (error) {

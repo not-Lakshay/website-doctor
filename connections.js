@@ -52,8 +52,10 @@ async function askOllama(messages, tools, format) {
   return data.message;
 }
 
+const RETRY_WAITS = [1000, 3000]; // free AI services are often busy for a moment
+
 async function askOnline(messages, tools, format) {
-  const response = await fetch(`${AI_URL}/chat/completions`, {
+  const request = () => fetch(`${AI_URL}/chat/completions`, {
     method: "POST",
     headers: { Authorization: `Bearer ${AI_KEY}`, "Content-Type": "application/json" },
     signal: AbortSignal.timeout(30_000),
@@ -66,6 +68,13 @@ async function askOnline(messages, tools, format) {
       response_format: format && { type: "json_schema", json_schema: { name: "verdict", strict: true, schema: { ...format, additionalProperties: false } } },
     }),
   });
+  let response = await request();
+  for (const wait of RETRY_WAITS) {
+    if (response.status < 500) break;
+    await new Promise((resolve) => setTimeout(resolve, wait));
+    response = await request();
+  }
+  if (response.status === 503) throw new Friendly("The AI is very busy right now. Try again in a minute.");
   if (response.status === 429) throw new Friendly("The doctor has used up its free AI limit for now. Try again in a minute, or tomorrow.");
   if (!response.ok) throw new Error(`AI replied ${response.status}: ${(await response.text()).slice(0, 500)}`);
   const { content, tool_calls } = (await response.json()).choices[0].message;
