@@ -6,7 +6,12 @@ An AI assistant that finds out why a website is broken. You ask in plain English
 
 **Try it: [website-doctor-wheat.vercel.app](https://website-doctor-wheat.vercel.app)**
 
-**Score: 17 of 20 simulated incidents diagnosed correctly**, using a free 8B model running on a laptop. The online version uses a different model, which has not been scored yet. See [every answer](results.md), including the wrong ones.
+**Score on 20 simulated incidents:**
+
+| Version | Model | Correct cause |
+|---|---|---|
+| Online | Gemini 3.5 Flash-Lite | [20 of 20](results-online.md) |
+| On a laptop | Qwen3 8B, through Ollama | [17 of 20](results.md) |
 
 The broken websites are made up. It isn't connected to a real site.
 
@@ -47,6 +52,7 @@ Open http://localhost:4000, pick a broken site and ask about it. Then try "Undo 
 | `npm test` | Checks the code. Doesn't need the AI |
 | `npm run score` | Runs the 20 test stories and rewrites `results.md` |
 | `npm run score practice` | Runs the 5 practice stories |
+| `npm run score live` | Asks the online app the 20 test stories and rewrites `results-online.md`. Takes about 5 minutes |
 
 Set `MODEL` to try another Ollama model, or `THINKING=on` for slower, more careful answers.
 
@@ -68,15 +74,16 @@ Each visitor can ask 12 questions a minute.
 - Each story has an answer key: the type of cause and, if a change is to blame, which one. Both must match.
 - After answering, the AI picks its verdict from a fixed list, and code compares it with the key.
 - The instructions were tuned on 5 separate practice stories, and committed before the first run on the 20 test stories.
-- The first run got 19. Four later runs, one of them on the same code as the first, each got 17, so 17 is the number to trust. The model isn't perfectly repeatable.
+- Laptop: the first run got 19, and every later run got 17, so 17 is the number to trust.
+- Online: the first run got 18, because the AI service was briefly overloaded during two stories and the app gave up. It now retries. The next run got 20. That is one full run, so expect it to vary.
 - Some stories are traps: the newest change is innocent, no change is to blame, or nothing is broken.
 
 ## Limits
 
 - The stories are short and clear. Real logs are longer and messier, so expect a lower score there.
 - The score marks the verdict, not every word. Some answers are vaguer than the verdict or give a slightly wrong start time.
-- It misses the story where messages are sent twice. Nothing had "failed", so it decides nothing is broken.
-- It blames the wrong change for a slow job board, and calls a memory leak "ran out" instead of naming the change behind it.
+- The laptop model misses the story where messages are sent twice. Nothing had "failed", so it decides nothing is broken.
+- The laptop model also blames the wrong change for a slow job board, and calls a memory leak "ran out" instead of naming the change behind it.
 - The question limit is counted separately by each running copy of the online app, so it slows abuse down but does not fully stop it.
 
 ## Credits
