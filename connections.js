@@ -1,24 +1,22 @@
-import { fileURLToPath } from "node:url";
 import { Client } from "@modelcontextprotocol/sdk/client/index.js";
-import { StdioClientTransport } from "@modelcontextprotocol/sdk/client/stdio.js";
+import { InMemoryTransport } from "@modelcontextprotocol/sdk/inMemory.js";
+import { createServer } from "./server.js";
 
-export const MODEL = process.env.MODEL ?? "qwen3:8b";
+// With AI_KEY set, the brain is an online AI that speaks the OpenAI format. Without it, it's Ollama on this computer.
+const { AI_KEY, AI_URL = "https://generativelanguage.googleapis.com/v1beta/openai", AI_EFFORT = "low" } = process.env;
+export const MODEL = process.env.MODEL || (AI_KEY ? "gemini-3.5-flash-lite" : "qwen3:8b");
 export const THINKING = process.env.THINKING === "on";
 
-// The phone line: starts server.js for one story and gets its list of contacts.
-export async function openPhone(storyId) {
+// The phone line: connects to the MCP server for one story and gets its list of contacts.
+export async function openPhone(storyId, undone) {
+  const [ours, theirs] = InMemoryTransport.createLinkedPair();
+  await createServer(storyId, undone).connect(theirs);
   const client = new Client({ name: "website-doctor-chat", version: "1.0.0" });
-  await client.connect(
-    new StdioClientTransport({
-      command: process.execPath,
-      args: [fileURLToPath(new URL("./server.js", import.meta.url)), storyId],
-    })
-  );
+  await client.connect(ours);
   const contacts = (await client.listTools()).tools;
   const lookOnly = new Set(contacts.filter((tool) => tool.annotations?.readOnlyHint).map((tool) => tool.name));
 
   return {
-    storyId,
     tools: contacts.map(({ name, description, inputSchema }) => ({
       type: "function",
       function: { name, description, parameters: inputSchema },
@@ -33,8 +31,10 @@ export async function openPhone(storyId) {
   };
 }
 
-// The brain: an AI model running on this laptop through Ollama.
-export async function think(messages, tools, format) {
+export const think = AI_KEY ? askOnline : askOllama;
+
+async function askOllama(messages, tools, format) {
+  if (process.env.VERCEL) throw new Friendly("The doctor isn't connected to an AI yet.");
   let response;
   try {
     response = await fetch("http://127.0.0.1:11434/api/chat", {
@@ -45,9 +45,37 @@ export async function think(messages, tools, format) {
       }),
     });
   } catch {
-    throw new Error("I can't reach the AI. Open Ollama and try again.");
+    throw new Friendly("I can't reach the AI. Open Ollama and try again.");
   }
   const data = await response.json();
-  if (!response.ok) throw new Error(`The AI had a problem: ${data.error}`);
+  if (!response.ok) throw new Friendly(`The AI had a problem: ${data.error}`);
   return data.message;
 }
+
+async function askOnline(messages, tools, format) {
+  const response = await fetch(`${AI_URL}/chat/completions`, {
+    method: "POST",
+    headers: { Authorization: `Bearer ${AI_KEY}`, "Content-Type": "application/json" },
+    signal: AbortSignal.timeout(30_000),
+    body: JSON.stringify({
+      model: MODEL, tools, temperature: 0, max_tokens: 2000, reasoning_effort: AI_EFFORT,
+      messages: messages.map(({ tool_name, tool_calls, ...message }) => ({
+        ...message,
+        tool_calls: tool_calls?.map((call) => ({ ...call, function: { ...call.function, arguments: JSON.stringify(call.function.arguments) } })),
+      })),
+      response_format: format && { type: "json_schema", json_schema: { name: "verdict", strict: true, schema: { ...format, additionalProperties: false } } },
+    }),
+  });
+  if (response.status === 429) throw new Friendly("The doctor has used up its free AI limit for now. Try again in a minute, or tomorrow.");
+  if (!response.ok) throw new Error(`AI replied ${response.status}: ${(await response.text()).slice(0, 500)}`);
+  const { content, tool_calls } = (await response.json()).choices[0].message;
+  return {
+    role: "assistant",
+    content: content ?? "",
+    // Keep every extra field: Gemini needs its own notes back with the next message.
+    tool_calls: tool_calls?.map((call) => ({ ...call, function: { ...call.function, arguments: JSON.parse(call.function.arguments || "{}") } })),
+  };
+}
+
+// An error whose words are safe to show to a visitor.
+export class Friendly extends Error {}

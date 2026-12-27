@@ -20,7 +20,7 @@ const HEADLINES = {
 };
 
 let stories = [];
-let story, history, evidence, verdict, points, selected, busy = false;
+let story, history, undone, evidence, verdict, points, selected, busy = false;
 
 function element(tag, className, text) {
   const el = document.createElement(tag);
@@ -91,6 +91,7 @@ function open(id) {
   if (busy) return;
   story = stories.find((s) => s.id === id);
   history = [];
+  undone = [];
   evidence = nothing;
   verdict = null;
   const [name] = story.title.split(": ");
@@ -155,10 +156,9 @@ function showApproval({ id, text }) {
   const choice = (label, className, approved) => {
     const button = element("button", className, label);
     button.type = "button";
-    button.addEventListener("click", async () => {
-      buttons.querySelectorAll("button").forEach((b) => (b.disabled = true));
-      const response = await post("/approve", { id, approved }).catch(() => null);
-      box.replaceWith(element("p", "note", !response?.ok ? "Your choice could not be sent." : approved ? `You approved undoing ${text}` : `You kept ${text}`));
+    button.addEventListener("click", () => {
+      box.replaceWith(element("p", "note", `You ${approved ? "approved undoing" : "kept"} ${text}`));
+      hear({ decision: { id, approved } }).then((worked) => { if (worked && approved) undone.push(id); });
     });
     return button;
   };
@@ -183,18 +183,26 @@ function show(step) {
   } else add(element("p", "problem", step.text));
 }
 
-const post = (url, body) =>
-  fetch(url, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) });
-
-async function ask(question) {
-  setBusy(true);
-  watchingStrip = false;
+function ask(question) {
+  thread.querySelector(".approval")?.remove(); // asking something else leaves the change alone
   form.question.value = "";
   add(element("p", "you", question));
   history.push({ role: "user", content: question });
+  return hear({});
+}
+
+// Sends the conversation and shows each step as it arrives. Resolves to whether it got through.
+async function hear(extra) {
+  setBusy(true);
+  watchingStrip = false;
   const status = add(element("p", "status", "Looking into it…"));
+  let worked = true;
   try {
-    const response = await post("/ask", { story: story.id, chat: history.slice(-20) });
+    const response = await fetch("/api/ask", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ story: story.id, undone, chat: history.slice(-19), ...extra }),
+    });
     if (!response.ok) throw new Error();
     const reader = response.body.pipeThrough(new TextDecoderStream()).getReader();
     let waiting = "";
@@ -204,15 +212,15 @@ async function ask(question) {
       const lines = (waiting + value).split("\n");
       waiting = lines.pop();
       for (const line of lines) show(JSON.parse(line));
-      const asking = thread.querySelector(".approval");
-      status.textContent = asking ? "Waiting for your choice." : "Looking into it…";
       thread.append(status);
     }
   } catch {
-    show({ type: "error", text: "The app stopped answering. Check that it is still running, then ask again." });
+    worked = false;
+    show({ type: "error", text: "The connection was lost. Check your internet, then ask again." });
   }
   status.remove();
   setBusy(false);
+  return worked;
 }
 
 form.addEventListener("submit", (event) => {
@@ -223,7 +231,7 @@ form.addEventListener("submit", (event) => {
 picker.addEventListener("change", () => open(picker.value));
 
 try {
-  stories = await (await fetch("/stories")).json();
+  stories = await (await fetch("/api/stories")).json();
   for (const { id, title } of stories) {
     const [name, symptom] = title.split(": ");
     const button = element("button");
@@ -239,5 +247,5 @@ try {
   open(stories[0].id);
 } catch {
   $("#site").textContent = "The app isn't answering";
-  $("#symptom").textContent = "Start it with npm start, then reload this page.";
+  $("#symptom").textContent = "Check your connection, then reload this page.";
 }

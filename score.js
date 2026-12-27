@@ -15,9 +15,9 @@ for (const story of chosen) {
   const row = { story, calls: [], undoTries: 0, answer: "", verdict: {} };
   const start = Date.now();
   try {
-    const approve = async () => { row.undoTries++; return false; };
-    for await (const step of investigate(chat, { ...phone, think, approve })) {
+    for await (const step of investigate(chat, { ...phone, think })) {
       if (step.type === "call") row.calls.push(step.name);
+      if (step.type === "approval") row.undoTries++;
       if (step.type === "answer" || step.type === "error") row.answer = step.text;
     }
     row.seconds = (Date.now() - start) / 1000;

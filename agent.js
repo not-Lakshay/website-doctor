@@ -9,8 +9,8 @@ Answer in 2 to 4 short sentences of plain English, with no markdown. Mention the
 Say "probably" when the evidence does not prove it.`;
 
 // The loop: ask the brain, make the calls it wants, show it the results, repeat until it answers.
-// Every new message is added to chat.
-export async function* investigate(chat, { think, tools, callTool, needsApproval, approve }) {
+// Every new message is added to chat. A risky call is never made here: it ends the loop and goes to a person.
+export async function* investigate(chat, { think, tools, callTool, needsApproval }) {
   for (let round = 0; round < MAX_ROUNDS; round++) {
     const reply = await think([{ role: "system", content: INSTRUCTIONS }, ...chat], tools);
     chat.push(reply);
@@ -20,19 +20,20 @@ export async function* investigate(chat, { think, tools, callTool, needsApproval
       return;
     }
 
-    for (const { function: call } of reply.tool_calls) {
+    for (const { id, function: call } of reply.tool_calls) {
       yield { type: "call", name: call.name };
+      if (needsApproval(call.name)) {
+        yield { type: "approval", name: call.name, args: call.arguments };
+        return;
+      }
       let result;
       try {
-        result =
-          needsApproval(call.name) && !(await approve(call.name, call.arguments))
-            ? "The user said no, so this was not done. Do not try it again."
-            : await callTool(call.name, call.arguments);
+        result = await callTool(call.name, call.arguments);
       } catch (error) {
         result = `That call failed: ${error.message}`; // the brain sees this and can try something else
       }
       yield { type: "result", text: result };
-      chat.push({ role: "tool", tool_name: call.name, content: result });
+      chat.push({ role: "tool", tool_name: call.name, tool_call_id: id, content: result });
     }
   }
   yield { type: "error", text: "I kept looking but couldn't reach an answer. Try asking in a different way." };

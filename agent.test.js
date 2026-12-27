@@ -29,10 +29,7 @@ test("a failed call is reported to the brain, and endless calling stops", async 
   assert.equal(steps.at(-1).type, "error");
 });
 
-test("a risky call only happens after a yes", async () => {
-  for (const approved of [false, true]) {
-    let calls = 0;
-    await run({ needsApproval: () => true, approve: async () => approved, callTool: async () => { calls++; return "ok"; } });
-    assert.equal(calls, approved ? 1 : 0);
-  }
+test("a risky call is handed to a person, never made", async () => {
+  const steps = await run({ needsApproval: () => true, callTool: async () => assert.fail("it was made") });
+  assert.deepEqual(steps.map((s) => s.type), ["call", "approval"]);
 });

@@ -1,5 +1,8 @@
 import test from "node:test";
 import assert from "node:assert/strict";
+import { fileURLToPath } from "node:url";
+import { Client } from "@modelcontextprotocol/sdk/client/index.js";
+import { StdioClientTransport } from "@modelcontextprotocol/sdk/client/stdio.js";
 import { openPhone } from "./connections.js";
 import { CAUSES, stories, test as testStories } from "./stories.js";
 
@@ -40,4 +43,18 @@ test("every story has a usable answer key", () => {
     assert.ok(cause in CAUSES, id);
     assert.equal(cause === "change", changes.some((change) => change.id === culprit), id);
   }
+});
+
+test("a new request remembers earlier undos, and visitors don't share a site", async (t) => {
+  const phone = await openPhone("p1", ["C3"]);
+  t.after(() => phone.close());
+  assert.match(await phone.callTool("read_diary", {}), /the problem is gone$/);
+  assert.doesNotMatch(await (await phoneFor(t, "p1")).callTool("read_diary", {}), /later/);
+});
+
+test("other MCP apps can start the server on its own", async (t) => {
+  const client = new Client({ name: "test", version: "1.0.0" });
+  t.after(() => client.close());
+  await client.connect(new StdioClientTransport({ command: process.execPath, args: [fileURLToPath(new URL("./server.js", import.meta.url)), "p1"] }));
+  assert.equal((await client.listTools()).tools.length, 4);
 });
