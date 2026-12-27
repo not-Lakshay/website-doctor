@@ -1,8 +1,0 @@
-14:00 OK    Someone opened the home page
-14:01 OK    Someone added shoes to their cart
-14:02 OK    Payment worked, order 101
-14:03 INFO  New version of the site went live
-14:05 ERROR Payment failed: could not reach the database
-14:06 ERROR Payment failed: could not reach the database
-14:07 OK    Someone opened the home page
-14:08 ERROR Payment failed: could not reach the database

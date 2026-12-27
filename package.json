@@ -1,11 +1,12 @@
 {
   "name": "website-doctor",
-  "version": "0.1.0",
+  "version": "1.0.0",
   "private": true,
   "type": "module",
   "scripts": {
     "test": "node --test",
-    "start": "node app.js"
+    "start": "node app.js",
+    "score": "node score.js"
   },
   "dependencies": {
     "@modelcontextprotocol/sdk": "^1.32.3",
