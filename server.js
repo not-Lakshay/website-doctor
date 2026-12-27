@@ -67,6 +67,7 @@ server.registerTool(
 
     // Pretend to be the site after the undo: it only recovers if this change was the real cause.
     const lastProblem = site.diary.findLast((line) => / (ERROR|WARN) /.test(line));
+    const before = site.diary.length;
     site.diary.push(`later INFO  Undid ${id}`);
     if (id === site.culprit) {
       site.diary.push("later OK    Checked the site again: the problem is gone");
@@ -74,7 +75,8 @@ server.registerTool(
     } else if (site.cause !== "nothing_broken" && !undone.has(site.culprit)) {
       site.diary.push(`later ${lastProblem.slice(6)}`);
     }
-    return reply(`Undid ${id}.`);
+    // Send back what happened next, so the AI can't claim it worked without looking.
+    return reply(`New diary lines since the undo:\n${site.diary.slice(before).join("\n")}`);
   }
 );
 

@@ -28,10 +28,8 @@ test("the contacts show the site, and the diary can be filtered", async (t) => {
 
 test("undoing the real cause fixes the site, undoing another change does not", async (t) => {
   const phone = await phoneFor(t, "p1");
-  await phone.callTool("undo_change", { id: "C1" });
-  assert.match(await phone.callTool("read_diary", {}), /later ERROR Payment failed/);
-  await phone.callTool("undo_change", { id: "C3" });
-  assert.match(await phone.callTool("read_diary", {}), /the problem is gone$/);
+  assert.match(await phone.callTool("undo_change", { id: "C1" }), /later ERROR Payment failed/);
+  assert.match(await phone.callTool("undo_change", { id: "C3" }), /the problem is gone$/);
   assert.match(await phone.callTool("recent_changes", {}), /^C3 .*\(undone\)$/m);
 });
 
