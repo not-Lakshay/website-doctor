@@ -4,19 +4,21 @@ An AI assistant that finds out why a website is broken. You ask in plain English
 
 ![A shoe shop's failures, load time, diary and changes on one timeline. Change C3 is marked as the cause, and failures drop to zero after it is undone](docs/screenshot.jpg)
 
-**Score: 17 of 20 simulated incidents diagnosed correctly**, using a free 8B model running on a laptop. See [every answer](results.md), including the wrong ones.
+**Try it: [website-doctor-wheat.vercel.app](https://website-doctor-wheat.vercel.app)**
+
+**Score: 17 of 20 simulated incidents diagnosed correctly**, using a free 8B model running on a laptop. The online version uses a different model, which has not been scored yet. See [every answer](results.md), including the wrong ones.
 
 The broken websites are made up. It isn't connected to a real site.
 
 ## How it works
 
 ```
- public/           app.js + agent.js            server.js             stories.js
+ public/           api/ask.js, agent.js          server.js             stories.js
  the page    <-->  loop: ask the AI,      <-->  MCP server      <-->  25 made-up
                    run the tool it wants,       with 4 tools          broken sites
                    repeat until it answers
                           |
-                    Ollama (qwen3:8b)
+         Ollama (qwen3:8b) or an online AI
 ```
 
 | Tool | What it does | Needs your OK |
@@ -48,6 +50,19 @@ Open http://localhost:4000, pick a broken site and ask about it. Then try "Undo 
 
 Set `MODEL` to try another Ollama model, or `THINKING=on` for slower, more careful answers.
 
+## Put it online
+
+The app runs on [Vercel](https://vercel.com), and pushes to `main` go live. It uses any AI service that speaks the OpenAI format, set with environment variables:
+
+| Variable | What it is |
+|---|---|
+| `AI_KEY` | Your key. Without it, the app looks for Ollama on your computer |
+| `AI_URL` | The service's address. Google Gemini if you leave it out |
+| `MODEL` | The model's name. `gemini-3.5-flash-lite` if you leave it out |
+| `AI_EFFORT` | How hard the model thinks. `low` if you leave it out |
+
+Each visitor can ask 12 questions a minute.
+
 ## How the score works
 
 - Each story has an answer key: the type of cause and, if a change is to blame, which one. Both must match.
@@ -62,7 +77,7 @@ Set `MODEL` to try another Ollama model, or `THINKING=on` for slower, more caref
 - The score marks the verdict, not every word. Some answers are vaguer than the verdict or give a slightly wrong start time.
 - It misses the story where messages are sent twice. Nothing had "failed", so it decides nothing is broken.
 - It blames the wrong change for a slow job board, and calls a memory leak "ran out" instead of naming the change behind it.
-- The app handles one conversation at a time and only runs on your own computer.
+- The question limit is counted separately by each running copy of the online app, so it slows abuse down but does not fully stop it.
 
 ## Credits
 
