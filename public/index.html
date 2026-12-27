@@ -1,0 +1,43 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Website Doctor</title>
+<meta name="description" content="Ask why a website is broken and see the evidence line up.">
+<meta name="theme-color" content="#f5f6f8" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#0e1214" media="(prefers-color-scheme: dark)">
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><rect width='32' height='32' rx='7' fill='%23fdecec'/><path d='M3 18h7l3-10 5 17 3-7h8' fill='none' stroke='%2317191f' stroke-width='2.6' stroke-linejoin='round' stroke-linecap='round'/></svg>">
+<link rel="stylesheet" href="font.css">
+<link rel="stylesheet" href="style.css">
+<script type="module" src="page.js"></script>
+</head>
+<body>
+<aside>
+  <p class="brand">Website Doctor</p>
+  <p class="about">25 made-up websites. Pick one and ask what's wrong with it.</p>
+  <label class="picker">Website <select id="picker"></select></label>
+  <nav aria-label="Websites"><ul id="sites"></ul></nav>
+  <a class="results" href="https://github.com/not-Lakshay/website-doctor/blob/main/results.md">How often is it right?</a>
+</aside>
+
+<main>
+  <header>
+    <h1 id="site"></h1>
+    <p id="symptom"></p>
+  </header>
+
+  <figure id="strip">
+    <div id="plot" tabindex="0" role="group" aria-label="Evidence over time. Use the left and right arrow keys to step through it." aria-describedby="reading"></div>
+    <figcaption id="reading" aria-live="polite"></figcaption>
+  </figure>
+
+  <section id="thread" role="log" aria-label="Conversation"></section>
+
+  <form id="ask">
+    <input name="question" aria-label="Your question" maxlength="2000" autocomplete="off" enterkeyhint="send" required>
+    <button>Ask</button>
+  </form>
+</main>
+</body>
+</html>

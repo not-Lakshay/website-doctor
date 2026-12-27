@@ -2,11 +2,19 @@ import http from "node:http";
 import { randomUUID } from "node:crypto";
 import { readFile } from "node:fs/promises";
 import { z } from "zod";
-import { investigate } from "./agent.js";
+import { giveVerdict, investigate } from "./agent.js";
 import { openPhone, think } from "./connections.js";
 import { stories } from "./stories.js";
 
 const PORT = 4000;
+const FILES = {
+  "/": ["index.html", "text/html"],
+  "/style.css": ["style.css", "text/css"],
+  "/font.css": ["font.css", "text/css"],
+  "/page.js": ["page.js", "text/javascript"],
+  "/strip.js": ["strip.js", "text/javascript"],
+  "/evidence.js": ["evidence.js", "text/javascript"],
+};
 
 const Question = z.object({
   story: z.enum(stories.map((story) => story.id)),
@@ -44,6 +52,8 @@ async function readJson(req, shape) {
 async function answer({ story, chat }, res) {
   // Send each step as its own line, so the page can show it as it happens.
   res.setHeader("Content-Type", "application/x-ndjson; charset=utf-8");
+  const isFirst = chat.length === 1;
+  const looked = new Set();
   const send = (step) => res.write(JSON.stringify(step) + "\n");
   try {
     const { tools, needsApproval, callTool } = await phoneFor({ story, chat });
@@ -66,6 +76,11 @@ async function answer({ story, chat }, res) {
     for await (const step of investigate(chat, { think, tools, callTool, needsApproval, approve })) {
       if (res.destroyed) return;
       send(step);
+      if (step.type === "call") looked.add(step.name);
+      // The first diagnosis also gets a verdict, which the page marks on the strip.
+      if (step.type === "answer" && isFirst && (looked.has("read_diary") || looked.has("site_numbers"))) {
+        send({ type: "verdict", ...(await giveVerdict(chat, { think, tools })) });
+      }
     }
   } catch (error) {
     send({ type: "error", text: error.message });
@@ -75,10 +90,12 @@ async function answer({ story, chat }, res) {
 
 const app = http.createServer(async (req, res) => {
   try {
+    if (req.method === "GET" && Object.hasOwn(FILES, req.url)) {
+      const [file, type] = FILES[req.url];
+      const body = await readFile(new URL(`./public/${file}`, import.meta.url));
+      return res.setHeader("Content-Type", `${type}; charset=utf-8`).end(body);
+    }
     switch (`${req.method} ${req.url}`) {
-      case "GET /":
-        res.setHeader("Content-Type", "text/html; charset=utf-8");
-        return res.end(await readFile(new URL("./index.html", import.meta.url)));
       case "GET /stories":
         res.setHeader("Content-Type", "application/json");
         return res.end(JSON.stringify(stories.map(({ id, title, question }) => ({ id, title, question }))));

@@ -77,7 +77,7 @@ export const test = [
      10:31 ERROR Menu failed: field 'price' does not exist
      10:35 ERROR Menu failed: field 'price' does not exist
      10:36 OK    Contact page opened`),
-  story("t02", "News site: innocent latest change", "Comments stopped working, what did we do?", "change", "C1",
+  story("t02", "News site: comments fail", "Comments stopped working, what did we do?", "change", "C1",
     ["08:30 Turned on a new spam filter for comments", "09:55 Changed the headline font", "10:15 Added a weather box"],
     [["08:00", 210, 0, 250], ["09:00", 220, 7, 255], ["10:30", 215, 7, 260]],
     `08:10 OK    Comment posted
@@ -87,7 +87,7 @@ export const test = [
      09:56 INFO  New version went live
      10:16 INFO  New version went live
      10:21 ERROR Comment blocked by spam filter: score 99`),
-  story("t03", "Exam results: results day", "Students say the site won't load. Why?", "too_many_visitors", null,
+  story("t03", "Exam results: won't load", "Students say the site won't load. Why?", "too_many_visitors", null,
     ["Yesterday 16:00 Added this year's results"],
     [["09:30", 80, 0, 220], ["10:00", 5200, 41, 9800], ["10:15", 6100, 57, 12400]],
     `09:40 OK    Home page opened
@@ -112,7 +112,7 @@ export const test = [
      00:00 WARN  Security certificate for bakery.example ended at 00:00
      00:03 ERROR Secure connection refused: certificate has expired
      07:45 ERROR Secure connection refused: certificate has expired`),
-  story("t06", "Travel blog: owner is worried", "I think something broke after today's update. What is it?", "nothing_broken", null,
+  story("t06", "Travel blog: worried after an update", "I think something broke after today's update. What is it?", "nothing_broken", null,
     ["14:00 New design for the home page"],
     [["13:30", 45, 0, 260], ["14:30", 47, 0, 240], ["15:30", 44, 0, 245]],
     `14:01 INFO  New version went live
@@ -121,7 +121,7 @@ export const test = [
      14:50 WARN  Page not found: /wp-login.php (page has never existed here)
      15:12 OK    Newsletter sign-up worked
      15:25 OK    Post opened`),
-  story("t07", "Game site: crashes every hour", "The site keeps crashing, why?", "change", "C2",
+  story("t07", "Game site: keeps crashing", "The site keeps crashing, why?", "change", "C2",
     ["10:00 Changed the game of the week", "11:00 Started keeping every player's full history in memory", "13:30 Fixed a typo in the rules"],
     [["10:30", 90, 0, 210], ["12:30", 92, 3, 900], ["14:30", 91, 14, 2600]],
     `10:01 INFO  New version went live
@@ -159,7 +159,7 @@ export const test = [
      10:15 WARN  Job search took 5.2 seconds, read all 800000 rows
      11:31 INFO  New version went live
      11:50 WARN  Job search took 5.0 seconds, read all 800000 rows`),
-  story("t11", "Music site: login with Google", "Login is failing for lots of people. What's going on?", "outside_service", null,
+  story("t11", "Music site: login fails", "Login is failing for lots of people. What's going on?", "outside_service", null,
     ["19:50 Made the login button rounder"],
     [["19:30", 130, 0, 240], ["20:00", 128, 0, 245], ["20:30", 131, 21, 3900]],
     `19:51 INFO  New version went live
@@ -179,7 +179,7 @@ export const test = [
      14:08 ERROR Could not save note: storage limit reached
      14:20 OK    Note opened
      14:26 ERROR Could not save note: storage limit reached`),
-  story("t13", "Toy shop: discount gone wrong", "Orders are failing at checkout. What caused it?", "change", "C2",
+  story("t13", "Toy shop: checkout fails", "Orders are failing at checkout. What caused it?", "change", "C2",
     ["10:00 Added 12 new toys", "12:00 Added a WINTER10 discount code", "12:05 Changed the shop's phone number"],
     [["11:30", 38, 0, 215], ["12:15", 39, 8, 220], ["12:45", 37, 9, 215]],
     `11:45 OK    Order placed without a code
@@ -188,7 +188,7 @@ export const test = [
      12:09 ERROR Checkout failed: discount WINTER10 made the total 'not a number'
      12:14 OK    Order placed without a code
      12:31 ERROR Checkout failed: discount WINTER10 made the total 'not a number'`),
-  story("t14", "Charity: on the evening news", "Our donation page is timing out! Why?", "too_many_visitors", null,
+  story("t14", "Charity: donations time out", "Our donation page is timing out! Why?", "too_many_visitors", null,
     ["17:00 Updated the photo on the donation page", "19:40 Fixed a broken link in the footer"],
     [["19:30", 22, 0, 230], ["19:50", 24, 0, 235], ["20:05", 1700, 33, 9100]],
     `17:01 INFO  New version went live
@@ -198,7 +198,7 @@ export const test = [
      20:03 WARN  All workers are busy, requests are waiting
      20:04 ERROR Donation page gave up after 10 seconds
      20:05 OK    Donation received`),
-  story("t15", "School portal: one-off error", "I saw an error earlier. Is the site broken right now?", "nothing_broken", null,
+  story("t15", "School portal: saw an error", "I saw an error earlier. Is the site broken right now?", "nothing_broken", null,
     ["Yesterday 15:00 Added the term dates"],
     [["08:00", 60, 0, 220], ["09:00", 64, 0, 225], ["10:00", 62, 0, 220]],
     `08:15 OK    Timetable opened
@@ -207,7 +207,7 @@ export const test = [
      09:20 OK    Timetable opened
      09:48 OK    Message sent to teacher
      09:59 OK    Timetable opened`),
-  story("t16", "Hotel: photos are missing", "All the room photos vanished. Why?", "change", "C2",
+  story("t16", "Hotel: room photos are missing", "All the room photos vanished. Why?", "change", "C2",
     ["14:00 Lowered the price of room 12", "14:20 Cleaned up old files in the images folder", "14:45 Added a map to the contact page"],
     [["13:50", 26, 0, 240], ["14:30", 27, 29, 200], ["14:55", 25, 30, 205]],
     `14:01 INFO  New version went live

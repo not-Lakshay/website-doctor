@@ -1,9 +1,9 @@
 // Runs the doctor on every test story and compares its verdict with the answer key.
 // "npm run score" uses the 20 test stories, "npm run score practice" uses the practice ones.
 import { writeFile } from "node:fs/promises";
-import { investigate } from "./agent.js";
+import { giveVerdict, investigate } from "./agent.js";
 import { MODEL, THINKING, openPhone, think } from "./connections.js";
-import { CAUSES, practice, test } from "./stories.js";
+import { practice, test } from "./stories.js";
 
 const isPractice = process.argv[2] === "practice";
 const chosen = isPractice ? practice : test;
@@ -22,21 +22,7 @@ for (const story of chosen) {
     }
     row.seconds = (Date.now() - start) / 1000;
 
-    // Ask for the same conclusion as a form, so it can be marked without anyone's opinion.
-    const options = Object.entries(CAUSES).map(([name, meaning]) => `${name}: ${meaning}`).join("\n");
-    chat.push({
-      role: "user",
-      content: `Turn the conclusion you just gave me into JSON. "cause" is one of:\n${options}\n"change_id" is the id of the change to blame, or "none".`,
-    });
-    const form = await think(chat, undefined, {
-      type: "object",
-      properties: {
-        cause: { type: "string", enum: Object.keys(CAUSES) },
-        change_id: { type: "string", enum: ["none", ...story.changes.map((change) => change.id)] },
-      },
-      required: ["cause", "change_id"],
-    });
-    row.verdict = JSON.parse(form.content);
+    row.verdict = await giveVerdict(chat, { think, tools: phone.tools });
   } catch (error) {
     row.answer ||= `Stopped: ${error.message}`;
   } finally {

@@ -1,3 +1,5 @@
+import { CAUSES } from "./stories.js";
+
 const MAX_ROUNDS = 8;
 
 const INSTRUCTIONS = `You are Website Doctor. You find out why a website is broken.
@@ -34,4 +36,20 @@ export async function* investigate(chat, { think, tools, callTool, needsApproval
     }
   }
   yield { type: "error", text: "I kept looking but couldn't reach an answer. Try asking in a different way." };
+}
+
+// Ask for the same conclusion as a form, so code can mark it or draw it without reading the prose.
+export async function giveVerdict(chat, { think, tools }) {
+  const changeIds = tools.find((tool) => tool.function.name === "undo_change").function.parameters.properties.id.enum;
+  const options = Object.entries(CAUSES).map(([name, meaning]) => `${name}: ${meaning}`).join("\n");
+  const content = `Turn the conclusion you just gave me into JSON. "cause" is one of:\n${options}\n"change_id" is the id of the change to blame, or "none".`;
+  const form = await think([...chat, { role: "user", content }], undefined, {
+    type: "object",
+    properties: {
+      cause: { type: "string", enum: Object.keys(CAUSES) },
+      change_id: { type: "string", enum: ["none", ...changeIds] },
+    },
+    required: ["cause", "change_id"],
+  });
+  return JSON.parse(form.content);
 }

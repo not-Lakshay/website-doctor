@@ -10,6 +10,8 @@ const undone = new Set();
 
 const server = new McpServer({ name: "website-doctor", version: "1.0.0" });
 const reply = (text) => ({ content: [{ type: "text", text }] });
+const describe = (n) =>
+  `${n.time}  ${n.visitors} visitors a minute, ${n.failed}% of requests failed, pages took ${n.ms} ms`;
 const lookOnly = { readOnlyHint: true };
 
 server.registerTool(
@@ -45,12 +47,7 @@ server.registerTool(
       "Show how busy and healthy the website was over time: visitors, failed requests and load time. Use this to check for a rush of visitors or slowness, or whether anything is failing at all.",
     annotations: lookOnly,
   },
-  () =>
-    reply(
-      site.numbers
-        .map((n) => `${n.time}  ${n.visitors} visitors a minute, ${n.failed}% of requests failed, pages took ${n.ms} ms`)
-        .join("\n")
-    )
+  () => reply(site.numbers.map(describe).join("\n"))
 );
 
 server.registerTool(
@@ -68,15 +65,17 @@ server.registerTool(
     // Pretend to be the site after the undo: it only recovers if this change was the real cause.
     const lastProblem = site.diary.findLast((line) => / (ERROR|WARN) /.test(line));
     const before = site.diary.length;
+    const fixed = id === site.culprit;
     site.diary.push(`later INFO  Undid ${id}`);
-    if (id === site.culprit) {
+    if (fixed) {
       site.diary.push("later OK    Checked the site again: the problem is gone");
       site.numbers.push({ ...site.numbers[0], time: "later" });
     } else if (site.cause !== "nothing_broken" && !undone.has(site.culprit)) {
       site.diary.push(`later ${lastProblem.slice(6)}`);
     }
     // Send back what happened next, so the AI can't claim it worked without looking.
-    return reply(`New diary lines since the undo:\n${site.diary.slice(before).join("\n")}`);
+    const news = `New diary lines since the undo:\n${site.diary.slice(before).join("\n")}`;
+    return reply(fixed ? `${news}\nSite numbers since the undo:\n${describe(site.numbers.at(-1))}` : news);
   }
 );
 
