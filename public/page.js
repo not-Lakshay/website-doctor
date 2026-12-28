@@ -124,6 +124,8 @@ function showResult(text) {
   const last = [...thread.querySelectorAll(".look")].at(-1);
   last.querySelector("pre").textContent = text;
   const { name } = last.dataset;
+  const id = name === "undo_change" && text.match(/Undid (C\d+)/)?.[1];
+  if (id) undone.push(id); // noted at once, so losing the connection after this can't bring the change back
   const before = evidence;
   evidence = addEvidence(evidence, name, text);
   const fresh = Object.keys(evidence).filter((kind) => evidence[kind] !== before[kind]);
@@ -158,7 +160,7 @@ function showApproval({ id, text }) {
     button.type = "button";
     button.addEventListener("click", () => {
       box.replaceWith(element("p", "note", `You ${approved ? "approved undoing" : "kept"} ${text}`));
-      hear({ decision: { id, approved } }).then((worked) => { if (worked && approved) undone.push(id); });
+      hear({ decision: { id, approved } });
     });
     return button;
   };
@@ -179,7 +181,7 @@ function show(step) {
     const answer = element("div", "answer");
     answer.append(element("p", "", plain(step.text)));
     add(answer);
-    history.push({ role: "assistant", content: step.text });
+    history.push({ role: "assistant", content: step.text.slice(0, 4000) }); // the most api/ask.js accepts
   } else add(element("p", "problem", step.text));
 }
 
@@ -191,12 +193,11 @@ function ask(question) {
   return hear({});
 }
 
-// Sends the conversation and shows each step as it arrives. Resolves to whether it got through.
+// Sends the conversation and shows each step as it arrives.
 async function hear(extra) {
   setBusy(true);
   watchingStrip = false;
   const status = add(element("p", "status", "Looking into it…"));
-  let worked = true;
   try {
     const response = await fetch("/api/ask", {
       method: "POST",
@@ -215,12 +216,10 @@ async function hear(extra) {
       thread.append(status);
     }
   } catch {
-    worked = false;
     show({ type: "error", text: "The connection was lost. Check your internet, then ask again." });
   }
   status.remove();
   setBusy(false);
-  return worked;
 }
 
 form.addEventListener("submit", (event) => {

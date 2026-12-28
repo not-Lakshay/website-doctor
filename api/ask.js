@@ -56,7 +56,7 @@ export default async function ask(req, res) {
       throw new Friendly("That's a lot of questions. Wait a minute, then ask again.");
     }
     const { story, undone, chat, decision } = question;
-    const isFirst = chat.length === 1 && !decision;
+    const isFirst = !decision && !chat.some((message) => message.role === "assistant"); // asking again after a failure is still the first
     phone = await openPhone(story, undone);
     const { tools, callTool } = phone;
 

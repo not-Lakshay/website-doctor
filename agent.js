@@ -16,7 +16,9 @@ export async function* investigate(chat, { think, tools, callTool, needsApproval
     chat.push(reply);
 
     if (!reply.tool_calls?.length) {
-      yield { type: "answer", text: reply.content };
+      yield reply.content?.trim()
+        ? { type: "answer", text: reply.content }
+        : { type: "error", text: "The AI sent back an empty answer. Ask again." };
       return;
     }
 
